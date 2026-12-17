@@ -1,4 +1,5 @@
 export * from "./timeline";
+export * from "./automation";
 export * from "./state";
 export * from "./config";
 export * from "./adapter";

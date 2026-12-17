@@ -3,9 +3,10 @@
  * function serves live playback (an AudioContext) and the finished mix (an OfflineAudioContext), so
  * what you hear is what you export.
  *
- *   clip source → clip gain (volume, fades) → clip pan → track input → effects → track fader →
- *   track pan → master → destination
+ *   clip source → clip gain (volume, fades) → clip pan → track input → effects → track automation
+ *   (the volume envelope) → track fader → track pan → master → destination
  */
+import { scheduleAutomation, trackGain } from "./automation";
 import { INSTRUMENTS, type InstrumentSpec } from "./instruments";
 import { clipNotes } from "./midi";
 import { playNote, specFor } from "./synth";
@@ -13,6 +14,8 @@ import { audibleTracks, beatMs, clipEnd, effectAmount, fadeFactor, timelineEnd, 
 
 export interface TrackNodes {
   input: GainNode;
+  /** The track's volume envelope (`track.automation.gain`), scheduled in context time. */
+  automation: GainNode;
   fader: GainNode;
   pan: StereoPannerNode;
 }
@@ -25,6 +28,9 @@ export interface Scheduled {
   stop: () => void;
   /** Where the timeline ends, in milliseconds. */
   endMs: number;
+  /** The timeline time `fromMs` was scheduled from, and the context time it plays at. */
+  fromMs: number;
+  startAt: number;
 }
 
 export interface ScheduleOptions {
@@ -141,12 +147,14 @@ export function scheduleTimeline(ctx: BaseAudioContext, destination: AudioNode, 
 
   for (const track of timeline.tracks) {
     const chain = effectChain(ctx, track, timeline.tempo);
+    const automation = ctx.createGain();
+    scheduleAutomation(automation.gain, trackGain(track), fromMs, base, atOf);
     const fader = ctx.createGain();
     fader.gain.value = heard.has(track.id) ? track.volume : 0;
     const pan = ctx.createStereoPanner();
     pan.pan.value = track.pan;
-    chain.output.connect(fader).connect(pan).connect(master);
-    tracks.set(track.id, { input: chain.input as GainNode, fader, pan });
+    chain.output.connect(automation).connect(fader).connect(pan).connect(master);
+    tracks.set(track.id, { input: chain.input as GainNode, automation, fader, pan });
     if (options.skipInaudible && !heard.has(track.id)) continue;
 
     for (const clip of track.clips) {
@@ -213,6 +221,8 @@ export function scheduleTimeline(ctx: BaseAudioContext, destination: AudioNode, 
     tracks,
     master,
     endMs: timelineEnd(timeline),
+    fromMs,
+    startAt: base,
     stop: () => {
       for (const s of stoppers) s();
       master.disconnect();

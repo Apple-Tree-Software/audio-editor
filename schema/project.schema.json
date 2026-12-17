@@ -39,7 +39,19 @@
         "pan": { "type": "number", "minimum": -1, "maximum": 1 },
         "instrument": { "type": "string", "description": "MIDI tracks: an instrument id the host's editor offers (built in: piano, epiano, organ, pluck, bass, pad, lead, bell, drums)." },
         "effects": { "type": "array", "description": "Applied in order to the whole track.", "items": { "type": "object", "required": ["type", "amount"], "properties": { "type": { "enum": ["low_cut", "high_cut", "echo", "reverb", "compressor"] }, "amount": { "type": "number", "description": "low_cut and high_cut are Hz; the others 0 to 1." } } } },
-        "clips": { "type": "array", "description": "Clips on one track never overlap.", "items": { "$ref": "#/$defs/clip" } }
+        "clips": { "type": "array", "description": "Clips on one track never overlap.", "items": { "$ref": "#/$defs/clip" } },
+        "automation": {
+          "type": "object",
+          "description": "Volume automation in timeline time. Left out when there is none.",
+          "properties": {
+            "gain": {
+              "type": "array",
+              "maxItems": 5000,
+              "description": "The track's volume envelope, sorted by at_ms (two points at one time make a step). Straight lines between points, held flat before the first and after the last; it multiplies with the track, clip and fade volumes. No points: no effect.",
+              "items": { "type": "object", "required": ["at_ms", "value"], "properties": { "at_ms": { "type": "integer", "minimum": 0 }, "value": { "type": "number", "minimum": 0, "maximum": 2, "description": "A linear multiplier: 0 silent, 1 unchanged." } } }
+            }
+          }
+        }
       }
     },
     "clip": {

@@ -1,6 +1,8 @@
-import { memo, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
+import { memo, useCallback, useLayoutEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent } from "react";
 import { assetOf, barBeat, beatMs, clipEnd, formatTime, moveClip, removeClip, removeTrack, snap, spokenDuration, trimEnd, trimStart, updateTrack, barMs, type Clip, type Note, type Timeline, type Track } from "../core/timeline";
 import type { Peaks } from "../core/wav";
+import { addAutomationPoint, gainAt, trackGain } from "../core/automation";
+import { AutomationLane } from "./Automation";
 import { useCx, useEditor } from "./context";
 import { isMediaDrag, readDrag, type DragPayload } from "./drag";
 import { NoteBars, Waveform } from "./Waveform";
@@ -128,6 +130,17 @@ export function TimelinePanel({ timeline, selected, armed, playhead, zoom, onSel
   }, [zoom, playhead]);
 
   const [target, setTarget] = useState<{ trackId: string; at: number; clipId: string | null } | null>(null);
+  // the tracks whose volume automation is shown (and editable), and a point to focus once drawn
+  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set());
+  const [focusPoint, setFocusPoint] = useState<{ trackId: string; index: number } | null>(null);
+  const focused = useCallback(() => setFocusPoint(null), []);
+  const toggleAutomation = (trackId: string) => setShown((s) => { const n = new Set(s); if (!n.delete(trackId)) n.add(trackId); return n; });
+  function addPointAtPlayhead(track: Track) {
+    const added = addAutomationPoint(timeline, track.id, { at_ms: Math.round(playhead), value: gainAt(trackGain(track), playhead) });
+    if (added.index < 0) return;
+    onEdit(added.timeline);
+    setFocusPoint({ trackId: track.id, index: added.index });
+  }
 
   /** A time under the pointer, snapped to the clips' edges and the grid when snapping is on (else exactly where it is). */
   const settle = (value: number, ignoreId: string | null, against = playhead) => (snapping ? snap(timeline, value, against, ignoreId, ms(8), gridStep) : Math.max(0, Math.round(value)));
@@ -288,6 +301,16 @@ export function TimelinePanel({ timeline, selected, armed, playhead, zoom, onSel
                       </button>
                     </>
                   ) : null}
+                  {f.automation ? (
+                    <button type="button" className={btn2} aria-pressed={shown.has(track.id)} data-role="automation" data-has={trackGain(track).length > 0 || undefined} onClick={() => toggleAutomation(track.id)} title={t("automation")}>
+                      {t("automationShort")}<span className="ae-visually-hidden"> {t("automationNamed", { name: track.name })}</span>
+                    </button>
+                  ) : null}
+                  {f.automation && shown.has(track.id) ? (
+                    <button type="button" className={btn2} data-role="automation-add" onClick={() => addPointAtPlayhead(track)} title={t("automationAdd")}>
+                      {t("automationAddShort")}<span className="ae-visually-hidden"> {t("automationAdd")}, {track.name}</span>
+                    </button>
+                  ) : null}
                   {f.tracks && track.clips.length === 0 && timeline.tracks.length > 1 ? (
                     <button type="button" className={btn2} onClick={() => onEdit(removeTrack(timeline, track.id))} title={t("removeTrack")}>
                       ✕<span className="ae-visually-hidden"> {t("removeTrack")} {track.name}</span>
@@ -323,6 +346,23 @@ export function TimelinePanel({ timeline, selected, armed, playhead, zoom, onSel
                     onKey={clipKey}
                   />
                 ))}
+                {f.automation && shown.has(track.id) ? (
+                  <AutomationLane
+                    timeline={timeline}
+                    track={track}
+                    zoom={zoom}
+                    width={width}
+                    height={ROW_HEIGHT - 1}
+                    settle={(value) => settle(value, null)}
+                    nudge={gridStep || 100}
+                    bigNudge={bar}
+                    focusIndex={focusPoint?.trackId === track.id ? focusPoint.index : null}
+                    onFocused={focused}
+                    onLive={onLive}
+                    onCommit={onCommit}
+                    onEdit={(next) => onEdit(next)}
+                  />
+                ) : null}
                 {recordingHere ? (
                   <div className="ae-clip-wrap ae-clip-wrap--live" style={{ left: px(recording!.startMs), width: Math.max(6, px(Math.max(0, playhead - recording!.startMs))) }} aria-hidden="true">
                     <div className="ae-clip ae-clip--live" data-kind={track.kind}>

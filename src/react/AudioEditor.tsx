@@ -41,9 +41,23 @@ export interface AudioEditorProps {
   barStart?: ReactNode;
 }
 
+export interface ApplyProjectOptions {
+  /** One undo step (the default): Undo goes back to the project as it was, Redo applies it again. False: the history starts again. */
+  asUndoStep?: boolean;
+  /** A name for the change, for the host's own records (the editor's history shows no names). */
+  label?: string;
+}
+
 export interface AudioEditorHandle {
   getProject: () => Project;
   save: () => Promise<void>;
+  /**
+   * Replace the open project in place (title and timeline, volume automation included) without
+   * reopening the editor. The playhead stays (moved back to the new end if it is past it), as do
+   * zoom and the selection when its clip is still there. It counts as an edit: the project is
+   * unsaved, `onChange` is called and autosave runs. Resolves once the editor shows it.
+   */
+  applyProject: (project: Project, options?: ApplyProjectOptions) => Promise<void>;
 }
 
 type Saving = "saved" | "dirty" | "saving" | "error";
@@ -75,6 +89,7 @@ function Editor({ project, exportActions, header, barStart, libraryKey, classNam
   const f = config.features;
   const [state, dispatch] = useReducer(reduce, project.timeline, (tl) => initialState(normaliseTimeline(tl)));
   const [title, setTitle] = useState(project.title);
+  const [projectId, setProjectId] = useState(project.id);
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [zoom, setZoom] = useState(config.zoom);
@@ -101,7 +116,7 @@ function Editor({ project, exportActions, header, barStart, libraryKey, classNam
   const exporting = useRef<AbortController | null>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
-  const current = (): Project => ({ id: project.id, title: title.trim() || t("untitled"), timeline: state.timeline });
+  const current = (): Project => ({ id: projectId, title: title.trim() || t("untitled"), timeline: state.timeline });
   const currentRef = useRef(current);
   currentRef.current = current;
   const capable = useMemo(() => (typeof window === "undefined" ? ({ ok: true } as const) : supportsAudio()), []);
@@ -166,7 +181,22 @@ function Editor({ project, exportActions, header, barStart, libraryKey, classNam
     }
   }, [adapter, t]);
 
-  useImperativeHandle(handleRef, () => ({ getProject: () => currentRef.current(), save }), [save]);
+  // applyProject resolves once React has drawn the new project
+  const applied = useRef<(() => void)[]>([]);
+  useEffect(() => { for (const done of applied.current.splice(0)) done(); });
+  const applyProject = useCallback((next: Project, options: ApplyProjectOptions = {}): Promise<void> => {
+    if (!next || typeof next !== "object") return Promise.reject(new TypeError("applyProject needs a project."));
+    const tl = normaliseTimeline(next.timeline);
+    liveBefore.current = null; // a gesture in progress no longer applies
+    dispatch({ type: "replace", timeline: tl, asUndoStep: options.asUndoStep !== false });
+    if (typeof next.title === "string") setTitle(next.title);
+    if (next.id !== undefined) setProjectId(next.id);
+    const end = timelineEnd(tl);
+    if (timeRef.current > end) { const e = engine.current; if (e) e.seek(end); else setTime(end); }
+    return new Promise<void>((resolve) => { applied.current.push(resolve); });
+  }, []);
+
+  useImperativeHandle(handleRef, () => ({ getProject: () => currentRef.current(), save, applyProject }), [save, applyProject]);
 
   const titleRevision = useRef(project.title);
   useEffect(() => { if (title !== titleRevision.current) { titleRevision.current = title; metaRevision.current += 1; } }, [title]);

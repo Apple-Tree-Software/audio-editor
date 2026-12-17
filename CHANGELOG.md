@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+- **Volume automation.** A track can carry a volume envelope in timeline time (`track.automation.gain`, points `{ at_ms, value }`, 0 to 2, straight lines between points, flat outside them). It is heard in playback (a gain node per track, rescheduled on seek and on every edit without restarting) and in the WAV mix, which match. Shown and edited per track with the new **Vol** button: click to add, drag to move, arrow keys, Delete, Backspace or double-click to remove, **+** to add at the playhead; every change is one undo step. `features.automation` hides it. New labels: `automation`, `automationShort`, `automationNamed`, `automationAdd`, `automationAddShort`, `automationHelp`, `automationPoint`.
+- Core helpers: `gainAt`, `duckEnvelope` (lower a track under speech), `normaliseAutomation`, `setTrackAutomation`, `addAutomationPoint`, `moveAutomationPoint`, `removeAutomationPoint`, `trackGain`, `scheduleAutomation`. Loading a project normalises automation (sorted, clamped, non-numbers dropped). The JSON schema describes it.
+- **`applyProject(project, { asUndoStep, label })`** on the React handle and on `<audio-editor>`: replaces the open project in place, as one undo step by default (or with a fresh history), keeping the playhead (clamped), zoom and the selection; marks it unsaved, fires `onChange` and autosaves. The reducer has a matching `replace` action.
+- `TrackNodes` (from `scheduleTimeline`) has an `automation` gain node; `Scheduled` reports `fromMs` and `startAt`.
+- A browser check (`npm run browser-check`, `demo/`) under a strict CSP. Development tools: vitest 5.1.2 (the audit is clean), Playwright 1.66.0.
+
 ## 0.1.1
 Fixes from a review and a test in a real browser.
 - **Typing a start time or length** in the clip settings now works ("3.5" used to turn into "3.00" as you typed); the value applies when you leave the field or press Enter.

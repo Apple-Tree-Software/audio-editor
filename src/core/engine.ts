@@ -4,6 +4,7 @@
  * renders the finished mix. Browser only; the pure parts (the mix graph, peaks, WAV) live in their
  * own files and are tested without one.
  */
+import { scheduleAutomation, trackGain } from "./automation";
 import { INSTRUMENTS, type InstrumentSpec } from "./instruments";
 import { scheduleTimeline, structureKey, type Scheduled } from "./mixer";
 import { startNote, specFor } from "./synth";
@@ -34,6 +35,9 @@ export interface RenderOptions {
   signal?: AbortSignal;
 }
 
+/** A fingerprint of every track's volume envelope, so a change to one is applied while playing. */
+const automationKeyOf = (timeline: Timeline) => JSON.stringify(timeline.tracks.map((t) => [t.id, trackGain(t)]));
+
 export class AudioEngine {
   onTime?: (ms: number) => void;
   onEnded?: () => void;
@@ -52,6 +56,7 @@ export class AudioEngine {
   private timeline: Timeline = emptyTimeline();
   private scheduled: Scheduled | null = null;
   private key = "";
+  private automationKey = "";
   private playing = false;
   private continuous = false;
   private startPos = 0;
@@ -167,6 +172,19 @@ export class AudioEngine {
       nodes.pan.pan.setTargetAtTime(t.pan, now, 0.01);
     }
     this.scheduled.master.gain.setTargetAtTime(this.timeline.master_volume, now, 0.01);
+    // a changed volume envelope is scheduled again from where the playhead is, without a restart
+    const automation = automationKeyOf(this.timeline);
+    if (automation !== this.automationKey) {
+      this.automationKey = automation;
+      const { fromMs, startAt } = this.scheduled;
+      const atOf = (ms: number) => startAt + (ms - fromMs) / 1000;
+      const when = Math.max(now, startAt);
+      const pos = fromMs + (when - startAt) * 1000;
+      for (const t of this.timeline.tracks) {
+        const nodes = this.scheduled.tracks.get(t.id);
+        if (nodes) scheduleAutomation(nodes.automation.gain, trackGain(t), pos, when, atOf);
+      }
+    }
   }
 
   setMetronome(on: boolean): void {
@@ -201,6 +219,7 @@ export class AudioEngine {
       metronome: this.metronome ? { destination: this.bus!, volume: this.metronomeVolume } : null,
     });
     this.key = structureKey(this.timeline) + this.buffers.size + this.metronome;
+    this.automationKey = automationKeyOf(this.timeline);
     this.startPos = from;
     this.startAt = at;
   }
@@ -303,7 +322,7 @@ export class AudioEngine {
 
   // --- the finished mix ----------------------------------------------------------------------
 
-  /** Mix the whole timeline to stereo sound, as fast as the browser can. Muted tracks are left out. */
+  /** Mix the whole timeline to stereo sound, as fast as the browser can. Muted tracks are left out; volume automation applies, as in playback. */
   async render(timeline: Timeline = this.timeline, options: RenderOptions = {}): Promise<AudioBuffer> {
     await this.loadAll(timeline);
     const sampleRate = options.sampleRate ?? 44100;

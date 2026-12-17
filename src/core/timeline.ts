@@ -9,6 +9,8 @@
  * snapping, quantising) and the metronome; it never changes where anything sits.
  */
 
+import { normaliseTrackAutomation, type TrackAutomation } from "./automation";
+
 export const MIN_CLIP_MS = 50;
 export const MAX_DURATION_MS = 2 * 60 * 60 * 1000;
 export const MAX_SPEED = 4;
@@ -82,6 +84,8 @@ export interface Track {
   /** Applied in order to the track's sound. */
   effects: Effect[];
   clips: Clip[];
+  /** Volume automation, in timeline time (see `automation.ts`). Left out when there is none. */
+  automation?: TrackAutomation;
 }
 
 export interface Timeline {
@@ -122,15 +126,20 @@ export function emptyTimeline(): Timeline {
 export function normaliseTimeline(raw: Partial<Timeline> | undefined | null): Timeline {
   const base = emptyTimeline();
   if (!raw) return base;
-  const tracks = (raw.tracks ?? []).map((t) => ({
-    ...t,
-    muted: !!t.muted,
-    solo: !!t.solo,
-    volume: t.volume ?? 1,
-    pan: t.pan ?? 0,
-    effects: t.effects ?? [],
-    clips: (t.clips ?? []).map((c) => ({ ...c, fade_in_ms: c.fade_in_ms ?? 0, fade_out_ms: c.fade_out_ms ?? 0 })),
-  }));
+  const tracks = (raw.tracks ?? []).map((t) => {
+    const { automation: rawAutomation, ...rest } = t;
+    const automation = normaliseTrackAutomation(rawAutomation);
+    return {
+      ...rest,
+      muted: !!t.muted,
+      solo: !!t.solo,
+      volume: t.volume ?? 1,
+      pan: t.pan ?? 0,
+      effects: t.effects ?? [],
+      clips: (t.clips ?? []).map((c) => ({ ...c, fade_in_ms: c.fade_in_ms ?? 0, fade_out_ms: c.fade_out_ms ?? 0 })),
+      ...(automation ? { automation } : {}),
+    };
+  });
   return {
     assets: raw.assets ?? [],
     tracks: tracks.length ? tracks : base.tracks,

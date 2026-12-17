@@ -20,6 +20,11 @@ export type EditorAction =
   | { type: "live"; timeline: Timeline }
   | { type: "commit"; before: Timeline }
   | { type: "select"; id: string | null }
+  /**
+   * Put a whole new timeline in place (a host's `applyProject`). As one undo step (the default), or
+   * with `asUndoStep: false` starting the history again. The selection stays if its clip does.
+   */
+  | { type: "replace"; timeline: Timeline; asUndoStep?: boolean }
   | { type: "undo" }
   | { type: "redo" };
 
@@ -52,6 +57,14 @@ export function reduce(state: EditorState, action: EditorAction): EditorState {
       return { ...state, past: [...state.past, action.before].slice(-HISTORY_LIMIT), future: [] };
     case "select":
       return { ...state, selected: action.id };
+    case "replace":
+      return {
+        timeline: action.timeline,
+        past: action.asUndoStep === false ? [] : [...state.past, state.timeline].slice(-HISTORY_LIMIT),
+        future: [],
+        selected: stillThere(action.timeline, state.selected),
+        revision: state.revision + 1,
+      };
     case "undo": {
       const previous = state.past[state.past.length - 1];
       if (!previous) return state;

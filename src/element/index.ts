@@ -11,13 +11,16 @@
  * The editor renders in the light DOM (not a shadow root) so the host's CSS variables and the
  * package's styles.css apply as usual and screen readers see a normal page. Set properties, not
  * attributes: they carry functions and objects. It fires an `ae-change` event with the project.
+ *
+ * Setting `project` opens a project afresh (new history). To change the open project and keep
+ * Undo, call `el.applyProject(project, { asUndoStep: true })`.
  */
 import { createElement } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import type { EditorAdapter, Project } from "../core/adapter";
 import type { EditorOptions } from "../core/config";
 import type { LabelOverrides } from "../core/labels";
-import { AudioEditor, type AudioEditorHandle } from "../react/AudioEditor";
+import { AudioEditor, type ApplyProjectOptions, type AudioEditorHandle } from "../react/AudioEditor";
 
 export class AudioEditorElement extends HTMLElement {
   private root: Root | null = null;
@@ -41,6 +44,16 @@ export class AudioEditorElement extends HTMLElement {
   getProject(): Project | null { return this.handle?.getProject() ?? null; }
   /** Save now through the adapter. */
   save(): Promise<void> { return this.handle?.save() ?? Promise.resolve(); }
+  /**
+   * Replace the open project in place, keeping the editor (and, by default, Undo): see
+   * `AudioEditorHandle.applyProject`. Before the editor is showing, it simply sets `project`.
+   */
+  applyProject(project: Project, options?: ApplyProjectOptions): Promise<void> {
+    if (!this.handle) { this.project = project; return Promise.resolve(); }
+    // kept for the `project` getter and later renders, without opening the editor again
+    this._project = { ...project, id: project.id ?? this._project?.id };
+    return this.handle.applyProject(project, options);
+  }
 
   connectedCallback() { this.render(); }
   disconnectedCallback() { this.root?.unmount(); this.root = null; }

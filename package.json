@@ -1,6 +1,6 @@
 {
   "name": "@boxkutter/audio-editor",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "An embeddable, configurable browser audio editor and simple DAW: record audio or MIDI, or upload audio, and edit it on a multi-track timeline. Framework-free core, React UI and a web component.",
   "license": "UNLICENSED",
   "private": false,
@@ -40,7 +40,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "prepare": "npm run build",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "prepublishOnly": "npm run typecheck && npm test && npm run build",
+    "browser-check": "node demo/check.mjs"
   },
   "peerDependencies": {
     "react": ">=18",
@@ -53,11 +54,12 @@
   "devDependencies": {
     "@types/react": "19.1.17",
     "@types/react-dom": "19.1.11",
+    "playwright": "1.66.0",
     "react": "19.1.10",
     "react-dom": "19.1.10",
     "tsup": "8.5.0",
     "typescript": "5.9.2",
-    "vitest": "3.2.7"
+    "vitest": "5.1.2"
   },
   "publishConfig": {
     "registry": "https://npm.pkg.github.com"

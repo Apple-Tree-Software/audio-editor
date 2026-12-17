@@ -37,6 +37,8 @@ export interface FeatureOptions {
   effects: boolean | EffectType[];
   /** Track faders: volume, pan, mute and solo, and the master volume. */
   mixer: boolean;
+  /** Volume automation: a volume line on each track's lane that can be shown, drawn and edited. Off: hidden, but a project's automation still plays and mixes. */
+  automation: boolean;
   /** Add, remove and rename tracks. */
   tracks: boolean;
   /** Align, close gaps, ripple delete, duplicate. */
@@ -132,6 +134,7 @@ export const DEFAULT_CONFIG: EditorConfig = {
     speed: true,
     effects: true,
     mixer: true,
+    automation: true,
     tracks: true,
     arrange: true,
     history: true,

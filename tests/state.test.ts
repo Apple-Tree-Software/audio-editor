@@ -46,3 +46,36 @@ describe("editor state", () => {
     expect(s.revision).toBe(HISTORY_LIMIT + 20);
   });
 });
+
+describe("replacing the whole timeline (applyProject)", () => {
+  it("is one undo step by default, and redo applies it again", () => {
+    const placed = base();
+    let s = initialState(emptyTimeline());
+    s = reduce(s, { type: "edit", timeline: placed.timeline, select: placed.clipId });
+    const before = s.timeline;
+    const replacement = { ...placed.timeline, tempo: 90 };
+    s = reduce(s, { type: "replace", timeline: replacement });
+    expect(s.timeline).toBe(replacement);
+    expect(s.selected).toBe(placed.clipId); // its clip is still there
+    expect(s.past).toHaveLength(2);
+    s = reduce(s, { type: "undo" });
+    expect(s.timeline).toBe(before);
+    s = reduce(s, { type: "redo" });
+    expect(s.timeline).toBe(replacement);
+  });
+
+  it("clears the history with asUndoStep: false, drops a selection whose clip went, and always counts as a change", () => {
+    const placed = base();
+    let s = initialState(emptyTimeline());
+    s = reduce(s, { type: "edit", timeline: placed.timeline, select: placed.clipId });
+    s = reduce(s, { type: "undo" });
+    s = reduce(s, { type: "redo" });
+    const revision = s.revision;
+    s = reduce(s, { type: "replace", timeline: emptyTimeline(), asUndoStep: false });
+    expect(s.past).toEqual([]);
+    expect(s.future).toEqual([]);
+    expect(s.selected).toBeNull();
+    expect(s.revision).toBe(revision + 1);
+    expect(reduce(s, { type: "undo" })).toBe(s);
+  });
+});

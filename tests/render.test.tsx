@@ -26,6 +26,14 @@ describe("the editor renders what is configured", () => {
     expect(lib).toMatch(/aria-selected="true"[^>]*>Library/); // an empty project opens on the library
   });
 
+  it("offers volume automation on each track, unless switched off", () => {
+    const out = html();
+    expect(out).toContain('data-role="automation"');
+    expect(out).toContain("Volume automation for Audio 1");
+    expect(html({ options: { features: { automation: false } } })).not.toContain('data-role="automation"');
+    expect(html({ labels: { automationShort: "Level" } })).toContain(">Level<");
+  });
+
   it("leaves out what is switched off", () => {
     const out = html({ options: { features: { record: false, midi: false, mixer: false, tempo: false, history: false, metronome: false, effects: false } } });
     for (const word of [">Record<", "New MIDI track", "Undo", "Metronome", "Master volume", "Effects"]) expect(out).not.toContain(word);

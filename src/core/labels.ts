@@ -146,6 +146,14 @@ export const DEFAULT_LABELS = {
   unsolo: "Unsolo",
   soloShort: "S",
   clipDescription: "{name}, {kind} clip on {track}, starts at {start}, {length} long",
+  // volume automation
+  automation: "Volume automation",
+  automationShort: "Vol",
+  automationNamed: "Volume automation for {name}",
+  automationAdd: "Add a volume point at the playhead",
+  automationAddShort: "+",
+  automationHelp: "Click the lane to add a volume point. Drag a point to move it. With a point chosen, Left and Right move it in time, Up and Down change the volume (Shift for bigger steps), and Delete removes it. Double-click a point to remove it.",
+  automationPoint: "Volume point at {time}, {percent}%",
   // inspector
   settings: "Settings",
   clipHeading: "Clip",

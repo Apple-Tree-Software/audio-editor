@@ -202,6 +202,18 @@
 .ae-wave path { fill: rgb(255 255 255 / 0.75); }
 .ae-notes rect { fill: rgb(255 255 255 / 0.9); }
 
+/* Volume automation: a line over the lane, with its points as buttons (the lane edits the line while shown). */
+.ae-track__btn[data-role="automation"][data-has] { box-shadow: inset 0 -3px 0 var(--ae-accent); }
+.ae-track__btn[data-role="automation"][aria-pressed="true"] { background: var(--ae-accent); border-color: var(--ae-accent); color: var(--ae-accent-text); }
+.ae-automation { position: absolute; inset: 0; z-index: 2; cursor: copy; background: color-mix(in srgb, var(--ae-bg) 35%, transparent); }
+.ae-automation:focus { outline: none; }
+.ae-automation__line { position: absolute; left: 0; top: 0; overflow: visible; pointer-events: none; }
+.ae-automation__line polyline { fill: none; stroke: var(--ae-focus); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.ae-automation[data-empty] .ae-automation__line polyline { stroke-dasharray: 4 4; opacity: 0.7; }
+.ae-automation__point { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; padding: 0; border-radius: 50%; border: 2px solid var(--ae-bg); background: var(--ae-focus); cursor: grab; touch-action: none; }
+.ae-automation__point:hover { transform: scale(1.2); }
+.ae-automation__point:focus-visible { outline: 3px solid var(--ae-text); outline-offset: 1px; }
+
 /* --- Piano roll and keyboard --------------------------------------------------------------------- */
 .ae-roll { display: flex; flex-direction: column; min-height: 11rem; flex: 1 1 14rem; border: 1px solid var(--ae-border); border-radius: var(--ae-radius); overflow: hidden; background: var(--ae-bg); }
 .ae-roll__bar { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; padding: 0.3rem 0.5rem; background: var(--ae-surface); border-bottom: 1px solid var(--ae-border); }
