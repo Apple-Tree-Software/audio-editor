@@ -129,4 +129,4 @@ npm install
 npm run typecheck && npm test && npm run build
 ```
 
-Release: bump `version`, tag `vX.Y.Z`, push the tag (the *Publish audio editor* workflow publishes it).
+Release: bump `version`, run the checks (`npm run typecheck && npm test && npm run build`), tag `vX.Y.Z`, push the tag, then `npm publish` from this machine (there is no hosted CI). Apps in the stack vendor `dist/` instead.
