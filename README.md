@@ -11,15 +11,15 @@ Browsers: current Chrome, Edge, Firefox, Safari. MIDI keyboards need Web MIDI (C
 
 ## Install
 
-It is published to GitHub Packages (tag `vX.Y.Z`):
+It is not published to a registry: apps in the stack vendor a build of a release tag (`vX.Y.Z`; current 0.2.0).
 
-```bash
-npm install @boxkutter/audio-editor
-```
+- **A bundled app** (React, Next.js): `npm pack` at the tag, put the tarball in the app's `vendor/` and depend on
+  `"@boxkutter/audio-editor": "file:vendor/boxkutter-audio-editor-0.2.0.tgz"`. Or install from the repository
+  (`npm install github:Apple-Tree-Software/audio-editor#v0.2.0`; the `prepare` script builds it).
+- **A server-rendered app**: copy `element.js` and `styles.css` from `dist/` unchanged into `server/app/web/static/vendor/audio-editor/`, with a `README.md` there
+  naming the version, tag and commit.
 
-```text
-@boxkutter:registry=https://npm.pkg.github.com
-```
+Used by Wave (a copy of 0.2.0), Samba (a copy of 0.1.1) and Pulse and the social kit (tarball 0.2.0).
 
 React is an optional peer dependency (needed only for `/react`).
 
@@ -180,4 +180,4 @@ npm run browser-check     # needs `npx playwright install chromium` once
 
 The browser check (`demo/check.mjs`) serves the built element on the demo page (`node demo/serve.mjs`) under a strict Content-Security-Policy and drives it in headless Chromium: `applyProject`, drawing volume automation with the pointer and keyboard, and the envelope in playback and in the WAV mix. Results go to `test-results/`.
 
-Release: bump `version`, run the checks (`npm run typecheck && npm test && npm run build && npm run browser-check && npm audit`), tag `vX.Y.Z`, push the tag, then `npm publish` from this machine (there is no hosted CI). Apps in the stack vendor `dist/` instead.
+`~/Code/stack/bin/check audio-editor` runs typecheck, tests and build. Release: bump `version`, run the checks (`npm run typecheck && npm test && npm run build && npm run browser-check && npm audit`), tag `vX.Y.Z` and push the tag (there is no hosted CI); apps then vendor it as in Install.
