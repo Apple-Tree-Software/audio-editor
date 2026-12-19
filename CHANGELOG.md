@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+- **Readable clip names and disabled buttons (WCAG AA).** Clip colours are darker (60% of the track colour on black, was 80%), so the
+  white names read on the lighter dark-theme lavender and teal. A disabled button is muted text on the surface with a dashed border
+  instead of the button at 55% opacity, so a greyed-out Split still says what it is.
+
 ## 0.2.0
 - **Volume automation.** A track can carry a volume envelope in timeline time (`track.automation.gain`, points `{ at_ms, value }`, 0 to 2, straight lines between points, flat outside them). It is heard in playback (a gain node per track, rescheduled on seek and on every edit without restarting) and in the WAV mix, which match. Shown and edited per track with the new **Vol** button: click to add, drag to move, arrow keys, Delete, Backspace or double-click to remove, **+** to add at the playhead; every change is one undo step. `features.automation` hides it. New labels: `automation`, `automationShort`, `automationNamed`, `automationAdd`, `automationAddShort`, `automationHelp`, `automationPoint`.
 - Core helpers: `gainAt`, `duckEnvelope` (lower a track under speech), `normaliseAutomation`, `setTrackAutomation`, `addAutomationPoint`, `moveAutomationPoint`, `removeAutomationPoint`, `trackGain`, `scheduleAutomation`. Loading a project normalises automation (sorted, clamped, non-numbers dropped). The JSON schema describes it.

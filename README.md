@@ -11,15 +11,15 @@ Browsers: current Chrome, Edge, Firefox, Safari. MIDI keyboards need Web MIDI (C
 
 ## Install
 
-It is not published to a registry: apps in the stack vendor a build of a release tag (`vX.Y.Z`; current 0.2.0).
+It is not published to a registry: apps in the stack vendor a build of a release tag (`vX.Y.Z`; current 0.2.1).
 
 - **A bundled app** (React, Next.js): `npm pack` at the tag, put the tarball in the app's `vendor/` and depend on
-  `"@boxkutter/audio-editor": "file:vendor/boxkutter-audio-editor-0.2.0.tgz"`. Or install from the repository
-  (`npm install github:Apple-Tree-Software/audio-editor#v0.2.0`; the `prepare` script builds it).
+  `"@boxkutter/audio-editor": "file:vendor/boxkutter-audio-editor-0.2.1.tgz"`. Or install from the repository
+  (`npm install github:Apple-Tree-Software/audio-editor#v0.2.1`; the `prepare` script builds it).
 - **A server-rendered app**: copy `element.js` and `styles.css` from `dist/` unchanged into `server/app/web/static/vendor/audio-editor/`, with a `README.md` there
   naming the version, tag and commit.
 
-Used by Wave (a copy of 0.2.0), Samba (a copy of 0.1.1) and Pulse and the social kit (tarball 0.2.0).
+Used by Wave (a copy of 0.2.0), Samba (a copy of 0.1.1) and Pulse and the social kit (tarball 0.2.1).
 
 React is an optional peer dependency (needed only for `/react`).
 

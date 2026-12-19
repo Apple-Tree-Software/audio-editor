@@ -1,6 +1,6 @@
 {
   "name": "@boxkutter/audio-editor",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "An embeddable, configurable browser audio editor and simple DAW: record audio or MIDI, or upload audio, and edit it on a multi-track timeline. Framework-free core, React UI and a web component.",
   "license": "UNLICENSED",
   "private": false,
