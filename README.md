@@ -19,7 +19,7 @@ It is not published to a registry: apps in the stack vendor a build of a release
 - **A server-rendered app**: copy `element.js` and `styles.css` from `dist/` unchanged into `server/app/web/static/vendor/audio-editor/`, with a `README.md` there
   naming the version, tag and commit.
 
-Used by Wave (a copy of 0.2.0), Samba (a copy of 0.1.1) and Pulse and the social kit (tarball 0.2.1).
+Used by Wave and Samba (a copy of 0.2.1 in `server/app/web/static/vendor/audio-editor`), and Pulse and the social kit (tarball 0.2.1).
 
 React is an optional peer dependency (needed only for `/react`).
 
